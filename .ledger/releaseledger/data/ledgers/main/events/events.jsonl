@@ -78,3 +78,4 @@
 {"data":{"kind":"changed","status":"accepted"},"entry_id":"entry-0001","event":"entry.added","event_id":"event-0078","record_revisions":{"entry:v0.3.10/entry-0001":1,"release:v0.3.10":2},"release_version":"v0.3.10","schema_version":2}
 {"data":{"released_at":"2026-09-14"},"event":"release.finalized","event_id":"event-0079","record_revisions":{"release:v0.3.9":3},"release_version":"v0.3.9","schema_version":2}
 {"data":{"released_at":"2026-09-13"},"event":"release.finalized","event_id":"event-0080","record_revisions":{"release:v0.3.8":7},"release_version":"v0.3.8","schema_version":2}
+{"data":{"released_at":"2026-12-26"},"event":"release.finalized","event_id":"event-0081","record_revisions":{"release:v0.3.10":3},"release_version":"v0.3.10","schema_version":2}
