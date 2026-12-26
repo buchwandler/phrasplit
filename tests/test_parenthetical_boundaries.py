@@ -99,16 +99,101 @@ def test_empty_and_unmatched_pairs_are_ignored() -> None:
     assert detect_parenthetical_boundaries("Something) happened.") == []
 
 
-def test_nested_parentheses_emit_only_outer_pair() -> None:
+def test_nested_parentheses_emit_all_events_in_source_order() -> None:
+    text = "Host (outer (inner) material) resumes."
+    metadata = {"confidence": 1.0, "reason": "balanced_round_parentheses"}
+
+    boundaries = detect_parenthetical_boundaries(text)
+
+    assert [
+        (
+            boundary.char_start,
+            boundary.char_end,
+            boundary.text,
+            boundary.kind,
+            boundary.meta,
+        )
+        for boundary in boundaries
+    ] == [
+        (5, 6, "(", "parenthetical_open", metadata),
+        (12, 13, "(", "parenthetical_open", metadata),
+        (18, 19, ")", "parenthetical_close", metadata),
+        (28, 29, ")", "parenthetical_close", metadata),
+    ]
+    assert all(
+        text[boundary.char_start : boundary.char_end] == boundary.text
+        for boundary in boundaries
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Host ((deep (deeper) end)) resumes.",
+            [
+                (5, "parenthetical_open"),
+                (6, "parenthetical_open"),
+                (12, "parenthetical_open"),
+                (19, "parenthetical_close"),
+                (24, "parenthetical_close"),
+                (25, "parenthetical_close"),
+            ],
+        ),
+        (
+            "Host (one) (two) resumes.",
+            [
+                (5, "parenthetical_open"),
+                (9, "parenthetical_close"),
+                (11, "parenthetical_open"),
+                (15, "parenthetical_close"),
+            ],
+        ),
+        (
+            "Host (outer ()) resumes.",
+            [(5, "parenthetical_open"), (14, "parenthetical_close")],
+        ),
+        (
+            "Host (outer (   ) still outer) resumes.",
+            [(5, "parenthetical_open"), (29, "parenthetical_close")],
+        ),
+        (
+            "Call fn(outer (aside)) now.",
+            [(14, "parenthetical_open"), (20, "parenthetical_close")],
+        ),
+        (
+            "Host (outer (inner) material), resumes.",
+            [
+                (5, "parenthetical_open"),
+                (12, "parenthetical_open"),
+                (18, "parenthetical_close"),
+            ],
+        ),
+    ],
+)
+def test_parenthetical_pair_table_preserves_qualification_and_suppression(
+    text: str, expected: list[tuple[int, str]]
+) -> None:
+    boundaries = detect_parenthetical_boundaries(text)
+
+    assert [(boundary.char_start, boundary.kind) for boundary in boundaries] == expected
+    assert all(boundary.char_end == boundary.char_start + 1 for boundary in boundaries)
+    assert all(
+        text[boundary.char_start : boundary.char_end] == boundary.text
+        for boundary in boundaries
+    )
+    assert all(
+        boundary.meta == {"confidence": 1.0, "reason": "balanced_round_parentheses"}
+        for boundary in boundaries
+    )
+
+
+def test_repeated_nested_detection_is_deterministic() -> None:
     text = "Host (outer (inner) material) resumes."
 
     boundaries = detect_parenthetical_boundaries(text)
 
-    assert _kinds(text) == ["parenthetical_open", "parenthetical_close"]
-    assert [boundary.char_start for boundary in boundaries] == [
-        text.index("("),
-        text.rindex(")"),
-    ]
+    assert boundaries == detect_parenthetical_boundaries(text)
 
 
 def test_enumeration_markers_remain_detectable() -> None:

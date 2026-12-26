@@ -140,11 +140,14 @@ assert [boundary.kind for boundary in boundaries] == [
 ```
 
 The detector reports semantic source boundaries only. It does not assign pause durations
-or TTS policy. It scans balanced outer pairs, ignores empty and whitespace-only pairs
-and obvious attached lexical or function notation, and does not emit an opening boundary
-at position zero. A closing boundary is omitted when the parenthesis is sentence-final
-or followed by stronger punctuation such as a comma, colon, semicolon, question mark,
-exclamation mark, ellipsis, or em dash.
+or TTS policy. It scans every balanced pair, including nested pairs, and applies filters
+independently to each pair. Empty and whitespace-only pairs are ignored. Obvious
+attached lexical or function notation is ignored. An opening boundary requires
+non-whitespace host text before the pair and is not emitted when the opening parenthesis
+is attached to an alphanumeric character. sentence-final or followed by stronger
+punctuation such as a comma, colon, semicolon, question mark, exclamation mark,
+ellipsis, or em dash. Events are returned in source order, so a nested pair's closing
+boundary precedes its enclosing pair's close.
 
 ### split_paragraphs
 

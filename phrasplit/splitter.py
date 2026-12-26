@@ -924,18 +924,16 @@ def _find_clause_heads(tokens: list[Any]) -> list[Any]:
 _STRONG_PUNCTUATION_AFTER_PARENTHESES = frozenset(".,;:!?…—")
 
 
-def _outer_parenthesis_pairs(text: str) -> list[tuple[int, int]]:
-    """Return balanced outer round-parenthesis pairs in source order."""
+def _balanced_parenthesis_pairs(text: str) -> list[tuple[int, int]]:
+    """Return all balanced round-parenthesis pairs in source order."""
     stack: list[int] = []
     pairs: list[tuple[int, int]] = []
     for index, char in enumerate(text):
         if char == "(":
             stack.append(index)
         elif char == ")" and stack:
-            opening = stack.pop()
-            if not stack:
-                pairs.append((opening, index))
-    return pairs
+            pairs.append((stack.pop(), index))
+    return sorted(pairs)
 
 
 def _has_spoken_content(text: str) -> bool:
@@ -966,7 +964,7 @@ def detect_parenthetical_boundaries(
     """Detect high-confidence balanced round-parenthesis boundaries in ``text``."""
     del language
     boundaries: list[DetectedBoundary] = []
-    for opening, closing in _outer_parenthesis_pairs(text):
+    for opening, closing in _balanced_parenthesis_pairs(text):
         if not _should_treat_as_parenthetical(text, opening, closing):
             continue
         has_host_text = opening > 0 and bool(text[:opening].strip())
@@ -998,7 +996,7 @@ def detect_parenthetical_boundaries(
                 },
             )
         )
-    return boundaries
+    return sorted(boundaries, key=lambda boundary: boundary.char_start)
 
 
 def _detect_clausal_commas(doc: Any, text: str) -> list[ClauseBoundary]:
